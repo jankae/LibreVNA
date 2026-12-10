@@ -1,4 +1,5 @@
 #include "preferences.h"
+#include "Util/qfstream.h"
 
 #include "ui_preferencesdialog.h"
 #include "CustomWidgets/informationbox.h"
@@ -209,8 +210,8 @@ PreferencesDialog::PreferencesDialog(Preferences *pref, QWidget *parent) :
             if(!filename.toLower().endsWith(".vnapref")) {
                filename.append(".vnapref");
             }
-            ofstream file;
-            file.open(filename.toStdString());
+            QOfstream file;
+            file.open(filename);
             updateFromGUI();
             file << setw(1) << p->toJSON();
             file.close();
@@ -220,8 +221,8 @@ PreferencesDialog::PreferencesDialog(Preferences *pref, QWidget *parent) :
         auto filename = QFileDialog::getOpenFileName(this, "Load preferences", Preferences::getInstance().UISettings.Paths.pref, "LibreVNA preferences files (*.vnapref)", nullptr, Preferences::QFileDialogOptions());
         if(filename.length() > 0) {
             Preferences::getInstance().UISettings.Paths.pref = QFileInfo(filename).path();
-            ifstream file;
-            file.open(filename.toStdString());
+            QIfstream file;
+            file.open(filename);
             nlohmann::json j;
             file >> j;
             file.close();
