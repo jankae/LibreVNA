@@ -1,4 +1,5 @@
 #include "xyplotaxisdialog.h"
+#include "Util/qfstream.h"
 
 #include "ui_xyplotaxisdialog.h"
 #include "traceaxis.h"
@@ -261,16 +262,16 @@ XYplotAxisDialog::XYplotAxisDialog(TraceXYPlot *plot) :
         nlohmann::json j;
         j["limitLines"] = jlines;
 
-        ofstream file;
-        file.open(filename.toStdString());
+        QOfstream file;
+        file.open(filename);
         file << setw(4) << j << endl;
         file.close();
 
     });
     connect(ui->importLines, &QPushButton::clicked, [=](){
         QString filename = QFileDialog::getOpenFileName(nullptr, "Load limit lines", Preferences::getInstance().UISettings.Paths.limitLines, "Limit files (*.limits)", nullptr, Preferences::QFileDialogOptions());
-        ifstream file;
-        file.open(filename.toStdString());
+        QIfstream file;
+        file.open(filename);
         if(!file.is_open()) {
             qWarning() << "Unable to open file:" << filename;
             return;

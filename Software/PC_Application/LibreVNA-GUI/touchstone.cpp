@@ -1,4 +1,5 @@
 #include "touchstone.h"
+#include "Util/qfstream.h"
 
 #include "Util/util.h"
 #include "unit.h"
@@ -48,8 +49,8 @@ void Touchstone::toFile(QString filename, Scale unit, Format format)
     }
 
     // create file
-    ofstream file;
-    file.open(filename.toStdString());
+    QOfstream file;
+    file.open(filename);
 
     file << toString(unit, format).rdbuf();
 
@@ -137,7 +138,7 @@ stringstream Touchstone::toString(Touchstone::Scale unit, Touchstone::Format for
 
 Touchstone Touchstone::fromFile(string filename)
 {
-    ifstream file;
+    QIfstream file;
     file.open(filename);
 
     if(!file.is_open()) {

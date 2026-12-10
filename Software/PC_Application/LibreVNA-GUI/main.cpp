@@ -1,5 +1,8 @@
 ﻿#include "appwindow.h"
 #include <QtWidgets/QApplication>
+#ifdef Q_OS_WIN
+#include "Util/popupscreenfix.h"
+#endif
 #ifdef Q_OS_UNIX
 #include <signal.h>
 #endif
@@ -20,6 +23,10 @@ int main(int argc, char *argv[]) {
     qSetMessagePattern("%{time process}: [%{type}] %{message}");
 
     app = new QApplication(argc, argv);
+#ifdef Q_OS_WIN
+    // keep popups/dropdown menus on the same monitor as the application window
+    app->installEventFilter(new PopupScreenFix(app));
+#endif
     QCoreApplication::setOrganizationName("LibreVNA");
     QCoreApplication::setApplicationName("LibreVNA-GUI");
     window = new AppWindow;
