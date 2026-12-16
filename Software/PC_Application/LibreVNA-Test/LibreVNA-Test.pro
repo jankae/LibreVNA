@@ -341,6 +341,7 @@ HEADERS += \
     ../LibreVNA-GUI/Util/QMicroz/qmicroz.h \
     ../LibreVNA-GUI/Util/QMicroz/tools.h \
     ../LibreVNA-GUI/Util/prbs.h \
+    ../LibreVNA-GUI/Util/qfstream.h \
     ../LibreVNA-GUI/Util/util.h \
     ../LibreVNA-GUI/Util/usbinbuffer.h \
     ../LibreVNA-GUI/VNA/Deembedding/deembedding.h \

@@ -1,4 +1,5 @@
 ﻿#include "appwindow.h"
+#include "Util/qfstream.h"
 
 #include "unit.h"
 #include "CustomWidgets/toggleswitch.h"
@@ -30,6 +31,9 @@
 #include <QApplication>
 #include <QActionGroup>
 #include <QDebug>
+#include <QFile>
+#include <QDir>
+#include <sstream>
 #include <QGridLayout>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -1111,9 +1115,23 @@ void AppWindow::SaveSetup(QString filename)
     if(!filename.endsWith(".setup")) {
         filename.append(".setup");
     }
-    ofstream file;
-    file.open(filename.toStdString());
-    file << setw(4) << SaveSetup() << endl;
+    std::string content;
+    try {
+        std::stringstream ss;
+        ss << setw(4) << SaveSetup() << endl;
+        content = ss.str();
+    } catch (exception &e) {
+        InformationBox::ShowError("Error", "Failed to create the setup data (" + QString(e.what()) + ")");
+        qWarning() << "Creating setup data failed: " << e.what();
+        return;
+    }
+    QFile file(filename);
+    if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate)
+            || file.write(content.data(), content.size()) != (qint64) content.size()) {
+        InformationBox::ShowError("Error", "Unable to save the setup file\n" + QDir::toNativeSeparators(filename) + "\n(" + file.errorString() + ")");
+        qWarning() << "Unable to save setup file:" << filename << file.errorString();
+        return;
+    }
     file.close();
     QFileInfo fi(filename);
     lSetupName.setText("Setup: "+fi.fileName());
@@ -1145,23 +1163,29 @@ nlohmann::json AppWindow::SaveSetup()
 
 bool AppWindow::LoadSetup(QString filename)
 {
-    ifstream file;
-    file.open(filename.toStdString());
-    if(!file.is_open()) {
-        qWarning() << "Unable to open file:" << filename;
+    QFile file(filename);
+    if(!file.open(QIODevice::ReadOnly)) {
+        InformationBox::ShowError("Error", "Unable to open the setup file\n" + QDir::toNativeSeparators(filename) + "\n(" + file.errorString() + ")");
+        qWarning() << "Unable to open file:" << filename << file.errorString();
         return false;
     }
+    QByteArray data = file.readAll();
+    file.close();
     nlohmann::json j;
     try {
-        file >> j;
+        j = nlohmann::json::parse(data.constBegin(), data.constEnd());
     } catch (exception &e) {
         InformationBox::ShowError("Error", "Failed to parse the setup file (" + QString(e.what()) + ")");
         qWarning() << "Parsing of setup file failed: " << e.what();
-        file.close();
         return false;
     }
-    file.close();
-    LoadSetup(j);
+    try {
+        LoadSetup(j);
+    } catch (exception &e) {
+        InformationBox::ShowError("Error", "Failed to apply the setup file (" + QString(e.what()) + ")");
+        qWarning() << "Applying setup file failed: " << e.what();
+        return false;
+    }
     QFileInfo fi(filename);
     lSetupName.setText("Setup: "+fi.fileName());
     return true;

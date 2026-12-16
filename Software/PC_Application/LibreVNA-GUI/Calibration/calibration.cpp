@@ -1,4 +1,5 @@
 #include "calibration.h"
+#include "Util/qfstream.h"
 #include "ui_calibrationdialogui.h"
 #include "CustomWidgets/informationbox.h"
 #include "Util/app_common.h"
@@ -1680,9 +1681,16 @@ bool Calibration::toFile(QString filename)
         filename.chop(4);
     }
     auto calibration_file = filename + ".cal";
-    ofstream file;
-    file.open(calibration_file.toStdString());
+    QOfstream file;
+    file.open(calibration_file);
+    if(!file.is_open()) {
+        QString msg = "Unable to save calibration file: "+calibration_file;
+        InformationBox::ShowError("Error", msg);
+        qWarning() << msg;
+        return false;
+    }
     file << setw(1) << toJSON();
+    file.close();
 
     this->currentCalFile = calibration_file;    // if all ok, remember this
 
@@ -1722,9 +1730,9 @@ bool Calibration::fromFile(QString filename)
         qDebug() << "Parsing of calibration kit failed while opening calibration file (ignore for calibration format >= 3)";
     }
 
-    ifstream file;
+    QIfstream file;
 
-    file.open(filename.toStdString());
+    file.open(filename);
     if(!file.good()) {
         QString msg = "Unable to open file: "+filename;
         InformationBox::ShowError("Error", msg);

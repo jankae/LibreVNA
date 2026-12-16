@@ -1,4 +1,5 @@
 #include "calkit.h"
+#include "Util/qfstream.h"
 
 #include "calkitdialog.h"
 #include "json.hpp"
@@ -133,14 +134,14 @@ void Calkit::toFile(QString filename)
 
     qDebug() << "Saving calkit to file" << filename;
 
-    ofstream file;
-    file.open(filename.toStdString());
+    QOfstream file;
+    file.open(filename);
     file << setw(4) << toJSON() << endl;
     file.close();
     this->filename = filename;
 }
 
-static QString readLine(ifstream &file) {
+static QString readLine(istream &file) {
     string line;
     getline(file, line);
     return QString::fromStdString(line).simplified();
@@ -150,8 +151,8 @@ bool Calkit::fromFile(QString filename)
 {
     qDebug() << "Opening calkit from file" << filename;
 
-    ifstream file;
-    file.open(filename.toStdString());
+    QIfstream file;
+    file.open(filename);
     if(!file.is_open()) {
         qWarning() << "Unable to open file: " << filename;
         return false;

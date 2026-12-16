@@ -143,6 +143,8 @@ HEADERS += \
     Util/prbs.h \
     Util/qpointervariant.h \
     Util/usbinbuffer.h \
+    Util/qfstream.h \
+    Util/popupscreenfix.h \
     Util/util.h \
     Util/app_common.h \
     VNA/Deembedding/deembedding.h \

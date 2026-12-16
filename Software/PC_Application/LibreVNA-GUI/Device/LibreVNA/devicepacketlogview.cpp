@@ -1,4 +1,5 @@
 #include "devicepacketlogview.h"
+#include "Util/qfstream.h"
 #include "ui_devicepacketlogview.h"
 
 #include "CustomWidgets/informationbox.h"
@@ -38,8 +39,8 @@ DevicePacketLogView::DevicePacketLogView(QWidget *parent) :
         if(!filename.endsWith(".vnalog")) {
             filename.append(".vnalog");
         }
-        ofstream file;
-        file.open(filename.toStdString());
+        QOfstream file;
+        file.open(filename);
         file << setw(1) << DevicePacketLog::getInstance().toJSON() << endl;
         file.close();
     });
@@ -50,8 +51,8 @@ DevicePacketLogView::DevicePacketLogView(QWidget *parent) :
             return;
         }
         Preferences::getInstance().UISettings.Paths.packetlog = QFileInfo(filename).path();
-        ifstream file;
-        file.open(filename.toStdString());
+        QIfstream file;
+        file.open(filename);
         if(!file.is_open()) {
             qWarning() << "Unable to open file:" << filename;
             return;

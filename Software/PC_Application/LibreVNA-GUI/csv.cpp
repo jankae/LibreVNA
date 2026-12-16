@@ -1,4 +1,5 @@
 #include "csv.h"
+#include "Util/qfstream.h"
 
 #include <exception>
 #include <fstream>
@@ -15,8 +16,8 @@ CSV::CSV()
 CSV CSV::fromFile(QString filename, char sep)
 {
     CSV csv;
-    ifstream file;
-    file.open(filename.toStdString());
+    QIfstream file;
+    file.open(filename);
     if(!file.is_open()) {
         throw runtime_error("Unable to open file:"+filename.toStdString());
     }
@@ -54,11 +55,11 @@ CSV CSV::fromFile(QString filename, char sep)
 
 void CSV::toFile(QString filename, char sep)
 {
-    ofstream file;
+    QOfstream file;
     if(!filename.endsWith(".csv")) {
         filename.append(".csv");
     }
-    file.open(filename.toStdString());
+    file.open(filename);
     file << setprecision(10);
     unsigned maxlen = 0;
     for(auto c : _columns) {
