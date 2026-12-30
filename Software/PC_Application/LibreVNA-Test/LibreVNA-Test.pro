@@ -168,6 +168,7 @@ SOURCES +=  \
     main.cpp \
     parametertests.cpp \
     portextensiontests.cpp \
+    touchstonetests.cpp \
     utiltests.cpp
 
 HEADERS += \
@@ -375,6 +376,7 @@ HEADERS += \
     impedancerenormalizationtests.h \
     parametertests.h \
     portextensiontests.h \
+    touchstonetests.h \
     utiltests.h
 
 INCLUDEPATH += \
