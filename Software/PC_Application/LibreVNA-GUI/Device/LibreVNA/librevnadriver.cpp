@@ -129,6 +129,7 @@ LibreVNADriver::LibreVNADriver()
         manualControlDialog = nullptr;
         switch(hardwareVersion) {
         case 1:
+        case 0xC1:
             manualControlDialog = new ManualControlDialogV1(*this);
             break;
         case 0xD0:
@@ -164,6 +165,7 @@ LibreVNADriver::LibreVNADriver()
         QDialog *d = nullptr;
         switch(hardwareVersion) {
         case 1:
+        case 0xC1:
             d = new DeviceConfigurationDialogV1(*this);
             break;
         case 0xD0:
@@ -244,6 +246,7 @@ LibreVNADriver::LibreVNADriver()
 
     // set available actions for each hardware version
     availableActions[0x01] = {manual, config, update, sep, srccal, recvcal, freqcal, sep2, log};
+    availableActions[0xC1] = availableActions[0x01];
     availableActions[0xD0] = {manual, config, update, sep, srccal, recvcal, freqcal, sep2, log};
     availableActions[0xE0] = {manual, update, sep, srccal, recvcal, freqcal, internalAlignment, sep2, log};
     availableActions[0xE1] = {manual, update, sep, srccal, recvcal, freqcal, sep2, log};
@@ -257,7 +260,8 @@ LibreVNADriver::LibreVNADriver()
             return SCPI::getResultName(SCPI::Result::Error);
         }
         switch(hardwareVersion) {
-        case 0x01: return QString::number(lastStatus.V1.temp_source)+"/"+QString::number(lastStatus.V1.temp_LO1)+"/"+QString::number(lastStatus.V1.temp_MCU);
+        case 0x01:
+        case 0xC1: return QString::number(lastStatus.V1.temp_source)+"/"+QString::number(lastStatus.V1.temp_LO1)+"/"+QString::number(lastStatus.V1.temp_MCU);
         case 0xD0: return QString::number(lastStatus.VD0.temp_MCU);
         case 0xE0: return QString::number(lastStatus.VE0.temp_MCU);
         case 0xE1: return QString::number(lastStatus.VE1.temp_MCU);
@@ -314,6 +318,7 @@ std::set<DeviceDriver::Flag> LibreVNADriver::getFlags()
     std::set<DeviceDriver::Flag> ret;
     switch(hardwareVersion) {
     case 1:
+    case 0xC1:
         if(lastStatus.V1.extRefInUse) {
             ret.insert(Flag::ExtRef);
         }
@@ -394,6 +399,7 @@ QString LibreVNADriver::getStatus()
     ret.append(" FW "+info.firmware_version);
     switch (hardwareVersion) {
     case 1:
+    case 0xC1:
         ret.append(" Temps: Source PLL: "+QString::number(lastStatus.V1.temp_source)+"°C LO PLL: "+QString::number(lastStatus.V1.temp_LO1)+"°C MCU: "+QString::number(lastStatus.V1.temp_MCU)+"°C");
         ret.append(" Reference:");
         if(lastStatus.V1.extRefInUse) {
@@ -675,7 +681,7 @@ bool LibreVNADriver::setExtRef(QString option_in, QString option_out)
     case Reference::TypeIn::None:
         p.reference.UseExternalRef = 0;
         p.reference.AutomaticSwitch = 0;
-        if(hardwareVersion == 0x01) {
+        if(hardwareVersion == 0x01 || hardwareVersion == 0xC1) {
             lastStatus.V1.extRefInUse = 0;
         }
         break;
@@ -686,7 +692,7 @@ bool LibreVNADriver::setExtRef(QString option_in, QString option_out)
     case Reference::TypeIn::External:
         p.reference.UseExternalRef = 1;
         p.reference.AutomaticSwitch = 0;
-        if(hardwareVersion == 0x01) {
+        if(hardwareVersion == 0x01 || hardwareVersion == 0xC1) {
             lastStatus.V1.extRefInUse = 1;
         }
         break;
@@ -852,6 +858,7 @@ QString LibreVNADriver::hardwareVersionToString(uint8_t version)
 {
     switch(version) {
     case 0x01: return "1";
+    case 0xC1: return "1 (low power)";
     case 0xD0: return "HAR0";
     case 0xE0: return "SAP1";
     case 0xE1: return "RSG1";
@@ -888,6 +895,7 @@ void LibreVNADriver::updateReferenceFeatures(uint8_t hardwareVersion)
     refOutOptions.clear();
     switch(hardwareVersion) {
     case 0x01:
+    case 0xC1:
     case 0xD0:
         for(auto r : Reference::getReferencesIn()) {
             refInOptions.push_back(Reference::TypeToLabel(r));
@@ -914,7 +922,8 @@ unsigned int LibreVNADriver::getMaxAmplitudePoints() const
 QString LibreVNADriver::getFirmwareMagicString()
 {
     switch(hardwareVersion) {
-    case 0x01: return "VNA!";
+    case 0x01:
+    case 0xC1: return "VNA!";
     case 0xD0: return "VHP1";
     case 0xE0: return "VNS1";
     case 0xE1: return "VNS2";

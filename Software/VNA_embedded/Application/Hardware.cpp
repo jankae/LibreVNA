@@ -38,6 +38,34 @@ using DeviceConfig = struct _devicConfig {
 
 static DeviceConfig deviceConfig;
 
+Protocol::DeviceInfo HW::Info = {
+		.ProtocolVersion = Protocol::Version,
+		.FW_major = FW_MAJOR,
+		.FW_minor = FW_MINOR,
+		.FW_patch = FW_PATCH,
+		.hardware_version = 1,
+		.HW_Revision = HW_REVISION,
+		.limits_minFreq = 0,
+		.limits_maxFreq = 6000000000,
+		.limits_minIFBW = HW::DefaultADCSamplerate / HW::MaxSamples,
+		.limits_maxIFBW = HW::DefaultADCSamplerate / HW::MinSamples,
+		.limits_maxPoints = FPGA::MaxPoints,
+		.limits_cdbm_min = -4000,
+		.limits_cdbm_max = 0,
+		.limits_minRBW = (uint32_t) (HW::DefaultADCSamplerate * 2.23f / HW::MaxSamples),
+		.limits_maxRBW = (uint32_t) (HW::DefaultADCSamplerate * 2.23f / HW::MinSamples),
+		.limits_maxAmplitudePoints = Cal::maxPoints,
+		.limits_maxFreqHarmonic = 18000000000,
+		.num_ports = 2,
+		.limits_maxDwellTime = 10239,
+};
+
+// approximate output power at low frequencies with different source strength settings (attenuator = 0) in cdbm
+static int16_t LowBandMinPower = -1350;
+static int16_t LowBandMaxPower = -190;
+static int16_t HighBandMinPower = -1060;
+static int16_t HighBandMaxPower = -160;
+
 using namespace HWHAL;
 
 static void HaltedCallback() {
@@ -103,6 +131,25 @@ bool HW::Init() {
 	HAL_GPIO_Init(DEBUG2_GPIO, &gpio);
 #endif
 	LOG_DEBUG("Initializing...");
+
+	// check hardware version
+	if(VERSION_DETECT_GPIO_Port->IDR & VERSION_DETECT_Pin) {
+		// pin is high, this is the original LibreVNA version. No need to adjust anything
+	} else {
+		// pin is low, this is the low power version. Set hardware info accordingly. The available
+		// output power is approximately 6 dB lower than on the original version
+		Info.limits_cdbm_max -= 600;
+		Info.limits_cdbm_min -= 600;
+
+		LowBandMinPower -= 600;
+		LowBandMaxPower -= 600;
+		HighBandMinPower -= 600;
+		HighBandMaxPower -= 600;
+
+		Info.hardware_version = 0xC1; // mark as low power version
+		Info.HW_Revision = 'A';
+
+	}
 
 	activeMode = Mode::Idle;
 
@@ -280,24 +327,24 @@ HW::AmplitudeSettings HW::GetAmplitudeSettings(int16_t cdbm, uint64_t freq, bool
 	}
 	AmplitudeSettings ret;
 	if(freq < BandSwitchFrequency) {
-		if(cdbm <= HW::LowBandMinPower) {
+		if(cdbm <= LowBandMinPower) {
 			// can use the low power setting
 			ret.lowBandPower = Si5351C::DriveStrength::mA2;
-			cdbm -= HW::LowBandMinPower;
+			cdbm -= LowBandMinPower;
 		} else {
 			// needs the high power setting
 			ret.lowBandPower = Si5351C::DriveStrength::mA8;
-			cdbm -= HW::LowBandMaxPower;
+			cdbm -= LowBandMaxPower;
 		}
 	} else {
-		if(cdbm <= HW::HighBandMinPower) {
+		if(cdbm <= HighBandMinPower) {
 			// can use the low power setting
 			ret.highBandPower = MAX2871::Power::n4dbm;
-			cdbm -= HW::HighBandMinPower;
+			cdbm -= HighBandMinPower;
 		} else {
 			// needs the high power setting
 			ret.highBandPower = MAX2871::Power::p5dbm;
-			cdbm -= HW::HighBandMaxPower;
+			cdbm -= HighBandMaxPower;
 		}
 	}
 	// calculate required attenuation

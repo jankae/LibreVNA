@@ -62,34 +62,7 @@ static_assert(_ref_out1_div * ExtRefOut1Frequency == SI5351CPLLConstantFrequency
 static constexpr uint16_t _ref_out2_div = SI5351CPLLConstantFrequency / ExtRefOut2Frequency;
 static_assert(_ref_out2_div * ExtRefOut2Frequency == SI5351CPLLConstantFrequency && _ref_out2_div >= 6 && _ref_out2_div <= 254 && (_ref_out2_div & 0x01) == 0, "Unable to generate first reference output frequency");
 
-
-// approximate output power at low frequencies with different source strength settings (attenuator = 0) in cdbm
-static constexpr int16_t LowBandMinPower = -1350;
-static constexpr int16_t LowBandMaxPower = -190;
-static constexpr int16_t HighBandMinPower = -1060;
-static constexpr int16_t HighBandMaxPower = -160;
-
-static constexpr Protocol::DeviceInfo Info = {
-		.ProtocolVersion = Protocol::Version,
-		.FW_major = FW_MAJOR,
-		.FW_minor = FW_MINOR,
-		.FW_patch = FW_PATCH,
-		.hardware_version = 1,
-		.HW_Revision = HW_REVISION,
-		.limits_minFreq = 0,
-		.limits_maxFreq = 6000000000,
-		.limits_minIFBW = DefaultADCSamplerate / MaxSamples,
-		.limits_maxIFBW = DefaultADCSamplerate / MinSamples,
-		.limits_maxPoints = FPGA::MaxPoints,
-		.limits_cdbm_min = -4000,
-		.limits_cdbm_max = 0,
-		.limits_minRBW = (uint32_t) (DefaultADCSamplerate * 2.23f / MaxSamples),
-		.limits_maxRBW = (uint32_t) (DefaultADCSamplerate * 2.23f / MinSamples),
-		.limits_maxAmplitudePoints = Cal::maxPoints,
-		.limits_maxFreqHarmonic = 18000000000,
-		.num_ports = 2,
-		.limits_maxDwellTime = 10239,
-};
+extern Protocol::DeviceInfo Info;
 
 enum class Mode {
 	Idle,

@@ -761,6 +761,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
+  /*Configure GPIO pin : VERSION_DETECT_Pin */
+  GPIO_InitStruct.Pin = VERSION_DETECT_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(VERSION_DETECT_GPIO_Port, &GPIO_InitStruct);
+
   /*Configure GPIO pin : FPGA_TRIGGER_OUT_Pin */
   GPIO_InitStruct.Pin = FPGA_TRIGGER_OUT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
