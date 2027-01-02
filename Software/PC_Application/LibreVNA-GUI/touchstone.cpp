@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cctype>
 #include <string>
+#include <iterator>
 #include <QDebug>
 
 using namespace std;
@@ -156,7 +157,7 @@ Touchstone Touchstone::fromFile(string filename)
     auto ret = Touchstone(ports);
 
     Scale unit = Scale::GHz;
-    Format format = Format::RealImaginary;
+    Format format = Format::MagnitudeAngle;
 
     bool option_line_found = false;
     unsigned int parameter_cnt = 0;
@@ -264,17 +265,19 @@ Touchstone Touchstone::fromFile(string filename)
                     case Scale::MHz: point.frequency *= 1e6; break;
                     case Scale::GHz: point.frequency *= 1e9; break;
                 }
-            }
-            unsigned int parameters_per_line;
-            if(ports == 1) {
-                parameters_per_line = 1;
-            } else if(ports == 3) {
-                parameters_per_line = 3;
-            } else {
-                parameters_per_line = 4;
+                if(ports == 2 && ret.points() > 0 && point.frequency <= ret.maxFreq()) {
+                    // 2 port files may contain noise parameters after the S parameters. They have five values per line
+                    // and start at or below the highest S parameter frequency. They are not used, ignore the rest of the file
+                    istringstream values(line);
+                    if(distance(istream_iterator<double>(values), istream_iterator<double>()) == 5) {
+                        break;
+                    }
+                }
             }
             unsigned int parameters_per_point = ports * ports;
-            for(unsigned int i=0;i<parameters_per_line;i++) {
+            // Data for 1 and 2 ports is always in a single line. With more ports, the datapoint may be split into any
+            // number of lines (depends on the program that created the file), use all parameters in this line
+            do {
                 point.S.push_back(parseDatapoint(iss));
                 parameter_cnt++;
                 if(parameter_cnt >= parameters_per_point) {
@@ -284,9 +287,12 @@ Touchstone Touchstone::fromFile(string filename)
                         swap(point.S[1], point.S[2]);
                     }
                     ret.AddDatapoint(point);
+                    if(ports > 2 && !(iss >> ws).eof()) {
+                        throw runtime_error("Too many parameters on line "+std::to_string(lineCnt));
+                    }
                     break;
                 }
-            }
+            } while(ports <= 2 || !(iss >> ws).eof());
         }
     }
     ret.filename = QString::fromStdString(filename);
